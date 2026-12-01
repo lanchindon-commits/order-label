@@ -19,7 +19,8 @@ h2{font-size:15px;margin:2px 0 10px}
 .hi{font-size:14px;color:var(--mut);margin-bottom:10px}
 .hi b{color:var(--ink)}
 input.plate{width:100%;font-size:24px;font-weight:700;letter-spacing:2px;text-align:center;text-transform:uppercase;padding:12px;border:1.5px solid var(--line);border-radius:12px;color:var(--pri);outline:none}
-input.plate:focus{border-color:var(--pri)}
+input.plate:focus,input.part:focus{border-color:var(--pri)}
+input.part{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;outline:none}
 .tip{font-size:12px;color:var(--mut);margin-top:6px;text-align:center}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .days::-webkit-scrollbar{display:none}
@@ -58,6 +59,8 @@ button.go:disabled{background:#a9b6d3}
       <h2>1. 輸入車牌</h2>
       <input class="plate" id="plate" placeholder="ABC-1234" maxlength="10" autocomplete="off" autocapitalize="characters">
       <div class="tip">填寫後這個 LINE 會自動綁定您的愛車，之後到貨、完修都會直接通知您</div>
+      <h2 style="margin-top:16px">材料名稱 <span style="font-weight:400;color:var(--mut);font-size:13px">（選填）</span></h2>
+      <input class="part" id="part" placeholder="例如：前輪胎、電池… 忘了可以不填" maxlength="50" autocomplete="off">
     </div>
     <div class="card">
       <h2>2. 選日期</h2>
@@ -157,7 +160,7 @@ $("go").onclick=async()=>{
   const iso=selDay.y+"-"+p2(selDay.m)+"-"+p2(selDay.d)+"T"+hm(selTime)+":00+08:00";
   const reset=()=>{go.disabled=false;go.textContent="確認預約"};
   try{
-    const res=await rpc("walkin_book",{p_car_no:plate,p_line_user_id:profile.userId,p_display_name:profile.displayName||"",p_time:iso});
+    const res=await rpc("walkin_book",{p_car_no:plate,p_line_user_id:profile.userId,p_display_name:profile.displayName||"",p_time:iso,p_part:$("part").value.trim()||null});
     if(!res||!res.ok){
       const map={
         plate_not_found:"查不到車牌「"+plate+"」，請確認有沒有打錯（例如 0 和 O）。\n若確定沒錯，請直接回覆店家訊息。",
