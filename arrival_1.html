@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>材料到貨・預約來店時間｜新莊忍店機車行</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1f2933;--mut:#6b7a72;--pri:#1d4ed8;--pri2:#e8efff;--ok:#12664f;--okbg:#dcf5ec;--err:#b42318;--errbg:#fde8e7;--line:#e3e7ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+header{background:#1a1a2e;color:#fff;padding:18px 16px 16px}
+header h1{margin:0;font-size:19px}
+header p{margin:4px 0 0;color:#aac4ff;font-size:13px}
+main{max-width:520px;margin:0 auto;padding:14px 14px 130px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+h2{font-size:15px;margin:2px 0 10px}
+.hi{font-size:14px;color:var(--mut);margin-bottom:10px}
+.hi b{color:var(--ink)}
+input.plate{width:100%;font-size:24px;font-weight:700;letter-spacing:2px;text-align:center;text-transform:uppercase;padding:12px;border:1.5px solid var(--line);border-radius:12px;color:var(--pri);outline:none}
+input.plate:focus{border-color:var(--pri)}
+.tip{font-size:12px;color:var(--mut);margin-top:6px;text-align:center}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;width:62px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 0;text-align:center;font-size:12px;color:var(--mut);cursor:pointer}
+.day b{display:block;font-size:19px;color:var(--ink);margin-top:2px}
+.day.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.day.on b{color:var(--pri)}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 0;font-size:15px;text-align:center;cursor:pointer;color:var(--ink)}
+.slot.on{border-color:var(--pri);background:var(--pri);color:#fff;font-weight:700}
+.empty{color:var(--mut);font-size:14px;padding:8px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar .inner{max-width:520px;margin:0 auto}
+.sel{font-size:13px;color:var(--mut);margin-bottom:8px;text-align:center}
+.sel b{color:var(--ink)}
+button.go{width:100%;border:0;border-radius:12px;background:var(--pri);color:#fff;font-size:17px;font-weight:700;padding:14px;cursor:pointer}
+button.go:disabled{background:#a9b6d3}
+.msg{border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.6;margin-bottom:12px}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.msg.err{background:var(--errbg);color:var(--err)}
+.msg big{display:block;font-size:20px;font-weight:700;margin:4px 0}
+.note{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
+.btn2{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;background:#06c755;color:#fff;font-size:16px;font-weight:700;padding:12px}
+</style>
+</head>
+<body>
+<header><h1>📦 材料到貨・預約來店時間</h1><p>新莊忍店機車行</p></header>
+<main>
+  <div id="loading" class="card">載入中…</div>
+  <div id="fatal" class="msg err" hidden></div>
+  <div id="done" class="msg ok" hidden></div>
+
+  <div id="form" hidden>
+    <div class="card">
+      <div class="hi" id="hi"></div>
+      <h2>1. 輸入車牌</h2>
+      <input class="plate" id="plate" placeholder="ABC-1234" maxlength="10" autocomplete="off" autocapitalize="characters">
+      <div class="tip">填寫後這個 LINE 會自動綁定您的愛車，之後到貨、完修都會直接通知您</div>
+    </div>
+    <div class="card">
+      <h2>2. 選日期</h2>
+      <div class="days" id="days"></div>
+    </div>
+    <div class="card">
+      <h2>3. 選時間</h2>
+      <div class="slots" id="slots"></div>
+      <div class="note">營業時間：週一至週五 09:30-21:00・週六 09:30-18:00・週日公休</div>
+    </div>
+  </div>
+</main>
+<div class="bar" id="bar" hidden>
+  <div class="inner">
+    <div class="sel" id="sel">請填寫車牌並選擇時間</div>
+    <button class="go" id="go" disabled>確認預約</button>
+  </div>
+</div>
+<script>
+// ★ 在 LINE Developers 建立 LIFF 後，把 LIFF ID 貼到這裡
+const LIFF_ID="2009551033-JV1OoLqD";
+const SB_URL="https://hxzdmosganinyhtrswlj.supabase.co";
+const SB_KEY="sb_publishable_AYWfHD9vBAVk4Fv1tcuEVw_RTPM71RQ";
+// 與 book.html / pickup.html 相同的 Make webhook（寫 Teamup「網路客人預約」＋推 LINE 確認卡）
+const HOOK_ORDER ="https://hook.us2.make.com/wdc4cywy6od4gtita9iz6swv52ludlmo"; // 訂貨預約寫入Teamup
+const HOOK_PICKUP="https://hook.us2.make.com/8taffptipv4kkogyf5a2pfrz3kify2s8"; // 取車預約寫入Teamup
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search);
+const WD=["日","一","二","三","四","五","六"];
+let profile=null, selDay=null, selTime=null;
+
+async function rpc(fn,body){
+  const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok) throw new Error((j&&j.message)||("HTTP "+r.status));
+  return j;
+}
+function twNow(){const d=new Date(Date.now()+8*3600e3);return{y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate(),wd:d.getUTCDay(),min:d.getUTCHours()*60+d.getUTCMinutes()}}
+function dayList(n){
+  const t=twNow(),out=[];
+  for(let i=0;out.length<n&&i<30;i++){
+    const d=new Date(Date.UTC(t.y,t.m,t.d+i));
+    const wd=d.getUTCDay(); if(wd===0) continue;
+    out.push({y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate(),wd,today:i===0});
+  }
+  return out;
+}
+function slotsFor(day){
+  const last = day.wd===6 ? 17*60 : 20*60, out=[];
+  const now = day.today ? twNow().min + 60 : -1;
+  for(let m=9*60+30;m<=last;m+=30){ if(m>now) out.push(m); }
+  return out;
+}
+const p2=n=>String(n).padStart(2,"0");
+const hm=m=>p2(Math.floor(m/60))+":"+p2(m%60);
+const fmtTw=iso=>{const d=new Date(new Date(iso).getTime()+8*3600e3);return (d.getUTCMonth()+1)+"月"+d.getUTCDate()+"日（"+WD[d.getUTCDay()]+"） "+p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())};
+const plateVal=()=>$("plate").value.trim().toUpperCase().replace(/\s+/g,"");
+
+function renderDays(){
+  const box=$("days"); box.innerHTML="";
+  dayList(14).forEach(day=>{
+    if(!slotsFor(day).length) return;
+    const b=document.createElement("div");
+    b.className="day"+(selDay&&selDay.d===day.d&&selDay.m===day.m?" on":"");
+    b.innerHTML=(day.today?"今天":"週"+WD[day.wd])+"<b>"+day.d+"</b>"+day.m+"月";
+    b.onclick=()=>{selDay=day;selTime=null;renderDays();renderSlots();upd()};
+    box.appendChild(b);
+  });
+}
+function renderSlots(){
+  const box=$("slots"); box.innerHTML="";
+  if(!selDay){box.innerHTML='<div class="empty" style="grid-column:1/-1">請先選日期</div>';return}
+  slotsFor(selDay).forEach(m=>{
+    const b=document.createElement("div");
+    b.className="slot"+(selTime===m?" on":"");
+    b.textContent=hm(m);
+    b.onclick=()=>{selTime=m;renderSlots();upd()};
+    box.appendChild(b);
+  });
+}
+function upd(){
+  const pl=plateVal().replace(/-/g,"");
+  const ok=pl.length>=4&&selDay&&selTime!=null;
+  $("go").disabled=!ok;
+  $("sel").innerHTML=(selDay&&selTime!=null)
+    ?"已選：<b>"+selDay.m+"月"+selDay.d+"日（週"+WD[selDay.wd]+"） "+hm(selTime)+"</b>"+(pl.length>=4?"":"・請填車牌")
+    :"請填寫車牌並選擇時間";
+}
+function fatal(t){$("loading").hidden=true;$("fatal").hidden=false;$("fatal").textContent=t}
+
+$("plate").addEventListener("input",()=>{const e=$("plate");const p=e.selectionStart;e.value=e.value.toUpperCase();e.setSelectionRange(p,p);upd()});
+
+$("go").onclick=async()=>{
+  const plate=plateVal();
+  if(!(plate&&selDay&&selTime!=null)) return;
+  const go=$("go"); go.disabled=true; go.textContent="送出中…";
+  const iso=selDay.y+"-"+p2(selDay.m)+"-"+p2(selDay.d)+"T"+hm(selTime)+":00+08:00";
+  const reset=()=>{go.disabled=false;go.textContent="確認預約"};
+  try{
+    const res=await rpc("walkin_book",{p_car_no:plate,p_line_user_id:profile.userId,p_display_name:profile.displayName||"",p_time:iso});
+    if(!res||!res.ok){
+      const map={
+        plate_not_found:"查不到車牌「"+plate+"」，請確認有沒有打錯（例如 0 和 O）。\n若確定沒錯，請直接回覆店家訊息。",
+        conflict_bound_to_other:"這台車已經綁定其他 LINE 帳號，請直接回覆店家訊息，我們幫您處理。",
+        past:"這個時間已經過了，請重新選擇。",too_far:"只能預約 30 天內的時間。",closed:"這個時段沒有營業，請重新選擇。"
+      };
+      alert(map[res&&res.error]||((res&&res.message)||"無法預約，請直接回覆店家訊息"));
+      return reset();
+    }
+    let cal=true;
+    try{
+      const hook=res.kind==="order"?HOOK_ORDER:HOOK_PICKUP;
+      const body=res.kind==="order"?{order_id:res.id,token:res.token}:{pickup_id:res.id,token:res.token};
+      const r=await fetch(hook,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const j=await r.json().catch(()=>({}));cal=r.ok&&j.success!==false;
+    }catch(e){cal=false}
+    $("form").hidden=true;$("bar").hidden=true;
+    $("done").hidden=false;
+    $("done").innerHTML="✅ 已收到您的預約<big>"+fmtTw(iso)+"</big>車牌 <b>"+(res.plate||plate)+"</b>"
+      +(res.part&&res.part!=="材料到貨"?"<br>材料：<b>"+res.part+"</b>":"")
+      +"<br>LINE 已完成綁定，確認訊息會傳到聊天室。"+(cal?"":"<br><small>（店家會再跟您確認時間）</small>")
+      +(liff.isInClient()?'<button class="btn2" onclick="liff.closeWindow()">回到 LINE 聊天室</button>':"");
+    window.scrollTo(0,0);
+  }catch(e){alert("送出失敗，請稍後再試\n"+e.message);reset()}
+};
+
+(async()=>{
+  try{
+    await liff.init({liffId:LIFF_ID});
+    if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
+    profile=await liff.getProfile();
+  }catch(e){return fatal("請從 LINE 開啟這個連結（"+e.message+"）")}
+  $("loading").hidden=true;
+  $("hi").innerHTML="您好 <b>"+(profile.displayName||"")+"</b>，您訂的材料到了！請填車牌並選一個方便來店的時間。";
+  const pq=new URLSearchParams(location.search).get("plate")||q.get("plate");
+  if(pq) $("plate").value=pq.toUpperCase();
+  $("form").hidden=false;$("bar").hidden=false;
+  renderDays();renderSlots();upd();
+})();
+</script>
+</body>
+</html>
