@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>材料到貨・預約來店時間｜新莊忍店機車行</title>
+<title>預約來店時間｜新莊忍店機車行</title>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
 :root{--bg:#f4f6f9;--card:#fff;--ink:#1f2933;--mut:#6b7a72;--pri:#1d4ed8;--pri2:#e8efff;--ok:#12664f;--okbg:#dcf5ec;--err:#b42318;--errbg:#fde8e7;--line:#e3e7ee}
@@ -20,6 +20,10 @@ h2{font-size:15px;margin:2px 0 10px}
 .hi b{color:var(--ink)}
 input.plate{width:100%;font-size:24px;font-weight:700;letter-spacing:2px;text-align:center;text-transform:uppercase;padding:12px;border:1.5px solid var(--line);border-radius:12px;color:var(--pri);outline:none}
 input.plate:focus,input.part:focus{border-color:var(--pri)}
+.purp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pp{border:1.5px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;font-size:15px;font-weight:600;cursor:pointer;background:#fff}
+.pp span{display:block;font-size:24px;margin-bottom:2px}
+.pp.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
 input.part{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;outline:none}
 .tip{font-size:12px;color:var(--mut);margin-top:6px;text-align:center}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
@@ -47,7 +51,7 @@ button.go:disabled{background:#a9b6d3}
 </style>
 </head>
 <body>
-<header><h1>📦 材料到貨・預約來店時間</h1><p>新莊忍店機車行</p></header>
+<header><h1>📅 預約來店時間</h1><p>新莊忍店機車行</p></header>
 <main>
   <div id="loading" class="card">載入中…</div>
   <div id="fatal" class="msg err" hidden></div>
@@ -56,18 +60,25 @@ button.go:disabled{background:#a9b6d3}
   <div id="form" hidden>
     <div class="card">
       <div class="hi" id="hi"></div>
-      <h2>1. 輸入車牌</h2>
+      <h2>1. 這次來店是要？</h2>
+      <div class="purp">
+        <div class="pp" data-v="pickup"><span>🏍️</span>完修取車</div>
+        <div class="pp" data-v="repair"><span>📦</span>材料到了・來修車</div>
+      </div>
+      <h2 style="margin-top:16px">2. 輸入車牌</h2>
       <input class="plate" id="plate" placeholder="ABC-1234" maxlength="10" autocomplete="off" autocapitalize="characters">
       <div class="tip">填寫後這個 LINE 會自動綁定您的愛車，之後到貨、完修都會直接通知您</div>
+      <div id="partBox" hidden>
       <h2 style="margin-top:16px">材料名稱 <span style="font-weight:400;color:var(--mut);font-size:13px">（選填）</span></h2>
       <input class="part" id="part" placeholder="例如：前輪胎、電池… 忘了可以不填" maxlength="50" autocomplete="off">
+      </div>
     </div>
     <div class="card">
-      <h2>2. 選日期</h2>
+      <h2>3. 選日期</h2>
       <div class="days" id="days"></div>
     </div>
     <div class="card">
-      <h2>3. 選時間</h2>
+      <h2>4. 選時間</h2>
       <div class="slots" id="slots"></div>
       <div class="note">營業時間：週一至週五 09:30-21:00・週六 09:30-18:00・週日公休</div>
     </div>
@@ -90,7 +101,10 @@ const HOOK_PICKUP="https://hook.us2.make.com/8taffptipv4kkogyf5a2pfrz3kify2s8"; 
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 const WD=["日","一","二","三","四","五","六"];
-let profile=null, selDay=null, selTime=null;
+let profile=null, selDay=null, selTime=null, purpose=null;
+const PURP={pickup:"完修取車",repair:"材料到了・來修車"};
+function setPurpose(v){purpose=PURP[v]?v:null;document.querySelectorAll(".pp").forEach(e=>e.classList.toggle("on",e.dataset.v===purpose));$("partBox").hidden=purpose!=="repair";upd()}
+document.querySelectorAll(".pp").forEach(e=>e.onclick=()=>setPurpose(e.dataset.v));
 
 async function rpc(fn,body){
   const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -143,11 +157,11 @@ function renderSlots(){
 }
 function upd(){
   const pl=plateVal().replace(/-/g,"");
-  const ok=pl.length>=4&&selDay&&selTime!=null;
+  const ok=!!purpose&&pl.length>=4&&selDay&&selTime!=null;
   $("go").disabled=!ok;
   $("sel").innerHTML=(selDay&&selTime!=null)
-    ?"已選：<b>"+selDay.m+"月"+selDay.d+"日（週"+WD[selDay.wd]+"） "+hm(selTime)+"</b>"+(pl.length>=4?"":"・請填車牌")
-    :"請填寫車牌並選擇時間";
+    ?"已選："+(purpose?"<b>"+PURP[purpose]+"</b>・":"")+"<b>"+selDay.m+"月"+selDay.d+"日（週"+WD[selDay.wd]+"） "+hm(selTime)+"</b>"+(!purpose?"・請選來店目的":pl.length>=4?"":"・請填車牌")
+    :(purpose?"請填寫車牌並選擇時間":"請先選擇來店目的");
 }
 function fatal(t){$("loading").hidden=true;$("fatal").hidden=false;$("fatal").textContent=t}
 
@@ -155,12 +169,12 @@ $("plate").addEventListener("input",()=>{const e=$("plate");const p=e.selectionS
 
 $("go").onclick=async()=>{
   const plate=plateVal();
-  if(!(plate&&selDay&&selTime!=null)) return;
+  if(!(purpose&&plate&&selDay&&selTime!=null)) return;
   const go=$("go"); go.disabled=true; go.textContent="送出中…";
   const iso=selDay.y+"-"+p2(selDay.m)+"-"+p2(selDay.d)+"T"+hm(selTime)+":00+08:00";
   const reset=()=>{go.disabled=false;go.textContent="確認預約"};
   try{
-    const res=await rpc("walkin_book",{p_car_no:plate,p_line_user_id:profile.userId,p_display_name:profile.displayName||"",p_time:iso,p_part:$("part").value.trim()||null});
+    const res=await rpc("walkin_book2",{p_purpose:purpose,p_car_no:plate,p_line_user_id:profile.userId,p_display_name:profile.displayName||"",p_time:iso,p_part:purpose==="repair"?($("part").value.trim()||null):null});
     if(!res||!res.ok){
       const map={
         plate_not_found:"查不到車牌「"+plate+"」，請確認有沒有打錯（例如 0 和 O）。\n若確定沒錯，請直接回覆店家訊息。",
@@ -179,8 +193,8 @@ $("go").onclick=async()=>{
     }catch(e){cal=false}
     $("form").hidden=true;$("bar").hidden=true;
     $("done").hidden=false;
-    $("done").innerHTML="✅ 已收到您的預約<big>"+fmtTw(iso)+"</big>車牌 <b>"+(res.plate||plate)+"</b>"
-      +(res.part&&res.part!=="材料到貨"?"<br>材料：<b>"+res.part+"</b>":"")
+    $("done").innerHTML="✅ 已收到您的預約<big>"+fmtTw(iso)+"</big>來店目的：<b>"+PURP[purpose]+"</b><br>車牌 <b>"+(res.plate||plate)+"</b>"
+      +(res.part?"<br>材料：<b>"+res.part+"</b>":"")
       +"<br>LINE 已完成綁定，確認訊息會傳到聊天室。"+(cal?"":"<br><small>（店家會再跟您確認時間）</small>")
       +(liff.isInClient()?'<button class="btn2" onclick="liff.closeWindow()">回到 LINE 聊天室</button>':"");
     window.scrollTo(0,0);
@@ -194,9 +208,10 @@ $("go").onclick=async()=>{
     profile=await liff.getProfile();
   }catch(e){return fatal("請從 LINE 開啟這個連結（"+e.message+"）")}
   $("loading").hidden=true;
-  $("hi").innerHTML="您好 <b>"+(profile.displayName||"")+"</b>，您訂的材料到了！請填車牌並選一個方便來店的時間。";
+  $("hi").innerHTML="您好 <b>"+(profile.displayName||"")+"</b>，請選擇來店目的、填寫車牌，再選一個方便的時間。";
   const pq=new URLSearchParams(location.search).get("plate")||q.get("plate");
   if(pq) $("plate").value=pq.toUpperCase();
+  setPurpose(new URLSearchParams(location.search).get("for")||q.get("for"));
   $("form").hidden=false;$("bar").hidden=false;
   renderDays();renderSlots();upd();
 })();
